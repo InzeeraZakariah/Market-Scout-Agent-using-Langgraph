@@ -1,7 +1,65 @@
+import uuid
 import gradio as gr
 
-from main import start_market_research,resume_market_research
+from typing import Any, Optional
+from langgraph.types import Command
 from graph.graph import get_graph
+from schema.input_schema import HiringRequest
+
+app_graph = get_graph()
+
+
+def start_market_research(request_data: dict, thread_id: Optional[str] = None):
+    if thread_id is None:
+        thread_id = str(uuid.uuid4())
+
+    request = HiringRequest.model_validate(request_data)
+
+    initial_state = {
+        "messages": [],
+        "user_request": request.model_dump_json(),
+        "role": request.role,
+        "location": request.location,
+        "experience": request.experience,
+        "work_mode": request.work_mode,
+        "employment_type": request.employment_type,
+        "currency": request.currency,
+        "date_range": request.date_range,
+        "target_postings": request.target_postings,
+        "is_valid": False,
+        "validation_errors": [],
+        "needs_clarification": False,
+        "clarification_questions": [],
+        "clarification_answers": [],
+        "search_plan": {},
+        "search_plan_approved": False,
+        "search_plan_feedback": None,
+        "job_postings": [],
+        "total_retrieved": 0,
+        "unique_postings": 0,
+        "duplicates_removed": 0,
+        "search_attempts": 0,
+        "enough_postings": False,
+        "collection_status": "not_started",
+        "market_analysis": None,
+        "final_report": None,
+        "pdf_path": None,
+        "current_step": "starting",
+        "errors": [],
+        "assumptions": [],
+        "limitations": []
+    }
+
+    config = {"configurable": {"thread_id": thread_id}}
+    result = app_graph.invoke(initial_state, config=config)
+    return {"thread_id": thread_id, "result": result}
+
+
+def resume_market_research(thread_id: str, recruiter_response: Any):
+    config = {"configurable": {"thread_id": thread_id}}
+    result = app_graph.invoke(Command(resume=recruiter_response), config=config)
+    return {"thread_id": thread_id, "result": result}
+
 
 def get_interrupt_message(result):
     interrupts = result.get("__interrupt__", [])
@@ -14,7 +72,7 @@ def get_interrupt_message(result):
         value = getattr(item, "value", item)
 
         if isinstance(value, dict):
-            message = (value.get("question")or value.get("message")or str(value))
+            message = (value.get("question") or value.get("message") or str(value))
         else:
             message = str(value)
 
@@ -22,9 +80,9 @@ def get_interrupt_message(result):
     return "\n".join(messages)
 
 
-def start_research(role,location,experience,work_mode,employment_type,currency,date_range,target_postings):
+def start_research(role, location, experience, work_mode, employment_type, currency, date_range, target_postings):
     if not role or not location:
-        return ([{"role": "assistant", "content": "Please enter both the job role and location."}],None,"Waiting for input",None)
+        return ([{"role": "assistant", "content": "Please enter both the job role and location."}], None, "Waiting for input", None)
 
     request_data = {
         "role": role,
@@ -44,19 +102,19 @@ def start_research(role,location,experience,work_mode,employment_type,currency,d
         interrupt_message = get_interrupt_message(result)
 
         if interrupt_message:
-            assistant_message = ("I need your input before continuing:\n\n"+ interrupt_message)
+            assistant_message = ("I need your input before continuing:\n\n" + interrupt_message)
             status = "Waiting for recruiter input"
 
         elif result.get("pdf_path"):
-            assistant_message = ("Market research is complete. ""Your PDF report is ready.")
+            assistant_message = ("Market research is complete. Your PDF report is ready.")
             status = "Completed"
 
         elif result.get("current_step") == "collection_failed":
-            assistant_message = ("I could not collect any job postings. ""Please review the search criteria.")
+            assistant_message = ("I could not collect any job postings. Please review the search criteria.")
             status = "Collection failed"
 
         else:
-            assistant_message = ("The workflow is running, but no final report is available yet." )
+            assistant_message = ("The workflow is running, but no final report is available yet.")
             status = "In progress"
 
         return (
@@ -70,7 +128,7 @@ def start_research(role,location,experience,work_mode,employment_type,currency,d
         )
 
     except Exception as error:
-        return ([{"role": "assistant", "content": f"Error: {str(error)}"}],None,"Error",None)
+        return ([{"role": "assistant", "content": f"Error: {str(error)}"}], None, "Error", None)
 
 
 def get_pending_interrupt_type(thread_id: str):
@@ -115,21 +173,21 @@ def continue_research(user_message, chat_history, thread_id):
     Resumes a paused workflow with recruiter input.
     """
     if not thread_id:
-        return (chat_history,"No active workflow",None,"")
+        return (chat_history, "No active workflow", None, "")
 
     if not user_message.strip():
-        return (chat_history,"Waiting for input",None,"")
+        return (chat_history, "Waiting for input", None, "")
 
     interrupt_type, interrupt_value = get_pending_interrupt_type(thread_id)
     recruiter_response = build_recruiter_response(user_message, interrupt_type, interrupt_value)
 
     try:
-        response = resume_market_research(thread_id=thread_id,recruiter_response=recruiter_response)
+        response = resume_market_research(thread_id=thread_id, recruiter_response=recruiter_response)
         result = response["result"]
         interrupt_message = get_interrupt_message(result)
 
         if interrupt_message:
-            assistant_message = ("I need another response before continuing:\n\n"+ interrupt_message)
+            assistant_message = ("I need another response before continuing:\n\n" + interrupt_message)
             status = "Waiting for recruiter input"
         elif result.get("pdf_path"):
             assistant_message = ("Your market research report has been generated.")
@@ -146,7 +204,7 @@ def continue_research(user_message, chat_history, thread_id):
             {"role": "assistant", "content": assistant_message}
         ]
 
-        return (updated_history,status,result.get("pdf_path"),"")
+        return (updated_history, status, result.get("pdf_path"), "")
 
     except Exception as error:
         updated_history = chat_history + [
@@ -154,8 +212,8 @@ def continue_research(user_message, chat_history, thread_id):
             {"role": "assistant", "content": f"Error: {str(error)}"}
         ]
 
-        return (updated_history,"Error",None,"")
-    
+        return (updated_history, "Error", None, "")
+
 with gr.Blocks(title="Talent Market Scout Agent") as demo:
     gr.Markdown(
         """
@@ -173,9 +231,9 @@ with gr.Blocks(title="Talent Market Scout Agent") as demo:
     with gr.Row():
         with gr.Column(scale=1):
             gr.Markdown("### Hiring Requirements")
-            role = gr.Textbox(label="Job Role",placeholder="Example: AI Engineer")
-            location = gr.Textbox(label="Location",placeholder="Example: Bangalore")
-            experience = gr.Textbox(label="Experience",placeholder="Example: 0-2 years")
+            role = gr.Textbox(label="Job Role", placeholder="Example: AI Engineer")
+            location = gr.Textbox(label="Location", placeholder="Example: Bangalore")
+            experience = gr.Textbox(label="Experience", placeholder="Example: 0-2 years")
             work_mode = gr.Dropdown(
                 choices=["Any", "Remote", "Hybrid", "On-site"],
                 value="Any",
@@ -217,32 +275,32 @@ with gr.Blocks(title="Talent Market Scout Agent") as demo:
                 label="Target Job Postings"
             )
 
-            start_button = gr.Button("Start Market Research",variant="primary")
+            start_button = gr.Button("Start Market Research", variant="primary")
 
         with gr.Column(scale=2):
             gr.Markdown("### Recruiter Assistant")
-            chatbot = gr.Chatbot(label="Talent Market Scout",height=430)
-            status = gr.Textbox(label="Workflow Status",value="Waiting for input",interactive=False)
+            chatbot = gr.Chatbot(label="Talent Market Scout", height=430)
+            status = gr.Textbox(label="Workflow Status", value="Waiting for input", interactive=False)
             response_input = gr.Textbox(
                 label="Your Response",
                 placeholder="Answer the question or review the search plan...",
                 lines=3
             )
-            resume_button = gr.Button("Submit Response",variant="primary")
-            pdf_output = gr.File(label="Download Market Research Report",visible=True)
+            resume_button = gr.Button("Submit Response", variant="primary")
+            pdf_output = gr.File(label="Download Market Research Report", visible=True)
 
     # Start the workflow.
     start_button.click(
         fn=start_research,
-        inputs=[role,location,experience,work_mode,employment_type,currency,date_range,target_postings],
-        outputs=[chatbot,thread_state,status,pdf_output]
+        inputs=[role, location, experience, work_mode, employment_type, currency, date_range, target_postings],
+        outputs=[chatbot, thread_state, status, pdf_output]
     )
 
     # Resume after recruiter input.
     resume_button.click(
         fn=continue_research,
-        inputs=[response_input,chatbot,thread_state],
-        outputs=[chatbot,status,pdf_output,response_input]
+        inputs=[response_input, chatbot, thread_state],
+        outputs=[chatbot, status, pdf_output, response_input]
     )
 
 if __name__ == "__main__":
