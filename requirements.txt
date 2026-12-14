@@ -1,19 +1,10 @@
-fastapi
-uvicorn
 pydantic
-pydantic-settings
 langgraph
-langchain
-langchain-community
-langchain-groq
 langchain-google-genai
 langchain-core 
 reportlab
 python-dotenv
-numpy
 pandas
 requests
-httpx
-python-multipart
 gradio
 
