@@ -1,11 +1,9 @@
 import os
-import json
 import hashlib
 from typing import Any, Dict, List
 
 import requests
 from dotenv import load_dotenv
-from langchain_core.tools import tool
 
 load_dotenv()
 
@@ -75,7 +73,7 @@ def fetch_adzuna_jobs(query: str,location: str,country_code: str = "in",page: in
     Fetch one page of job postings from Adzuna.
     """
     if not ADZUNA_APP_ID or not ADZUNA_API_KEY:
-        raise RuntimeError("ADZUNA_APP_ID and ADZUNA_APP_KEY must be set in .env")
+        raise RuntimeError("ADZUNA_APP_ID and ADZUNA_API_KEY must be set in .env")
 
     url = (f"{ADZUNA_BASE_URL}/jobs/" f"{country_code}/search/{page}")
 
@@ -102,33 +100,6 @@ def fetch_adzuna_jobs(query: str,location: str,country_code: str = "in",page: in
 
     except ValueError as error:
         raise RuntimeError("Adzuna returned an invalid JSON response.") 
-
-
-@tool
-def search_jobs_tool(query: str, location: str,country_code: str = "in",page: int = 1,results_per_page: int = 50) -> str:
-    """
-    Search real job postings using the Adzuna API.
-
-    Args:
-        query: Job title or skill to search.
-        location: City, state, or region.
-        country_code: Adzuna country code. Defaults to India.
-        page: Search results page number.
-        results_per_page: Number of postings to retrieve.
-
-    Returns:
-        JSON string containing normalized job postings.
-    """
-
-    jobs = fetch_adzuna_jobs(
-        query=query,
-        location=location,
-        country_code=country_code,
-        page=page,
-        results_per_page=results_per_page
-    )
-
-    return json.dumps(jobs, ensure_ascii=False)
 
 
 def collect_jobs(search_plan: Dict[str, Any],page: int = 1,results_per_page: int = 50) -> Dict[str, Any]:
