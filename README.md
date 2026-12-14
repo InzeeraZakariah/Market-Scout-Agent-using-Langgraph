@@ -53,17 +53,8 @@ Market Scout Agent/
 │   ├── data_processor.py           # Cleaning, deduplication, salary + skill analysis
 │   └── report_generator.py         # ReportLab PDF generation
 │
-├── memory/
-│   └── checkpointer.py             # LangGraph MemorySaver checkpointer
-│
-└── samples/
-    ├── clear_request/              # Sample run with a fully specified request
-    │   ├── input.json              # Input used
-    │   └── brief.md                # Annotated walkthrough of that run
-    └── ambiguous_request/          # Sample run where the LLM asked clarifying questions
-        ├── input.json              # Original ambiguous input
-        ├── clarification.md        # Questions asked + answers given
-        └── brief.md                # Annotated walkthrough of that run
+└── memory/
+    └── checkpointer.py             # LangGraph MemorySaver checkpointer
 ```
 
 ---
@@ -243,19 +234,6 @@ Open `http://127.0.0.1:7860` in your browser.
 | Hiring Recommendations | Suggested title, salary range, essential/desirable skills, strategy |
 | Hiring Outlook | Favourable / Competitive / Hard to fill + rationale |
 | Research Methodology | Assumptions, limitations, search attempts, duplicates removed |
-
----
-
-## Sample Runs
-
-The [`samples/`](samples/) folder contains two annotated example runs:
-
-| Folder | Description |
-|---|---|
-| [`samples/clear_request/`](samples/clear_request/) | A fully specified request that proceeds straight through without clarification |
-| [`samples/ambiguous_request/`](samples/ambiguous_request/) | A vague role input that triggers the LLM clarification interrupt, with questions asked and answered before the workflow resumes |
-
-Each sample includes an `input.json` (the exact request submitted) and a `brief.md` (step-by-step walkthrough of that run). The ambiguous sample also includes `clarification.md` with the questions and answers exchanged.
 
 ---
 
