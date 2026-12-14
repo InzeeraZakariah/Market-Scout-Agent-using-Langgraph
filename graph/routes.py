@@ -49,37 +49,3 @@ def route_after_collection(state: Dict[str, Any]) -> str:
         return "process_data"
 
     return "collect_jobs"
-
-
-
-#  Route after data processing
-def route_after_processing(state: Dict[str, Any]) -> str:
-    """
-    Continue to market analysis when processed data
-    is available.
-    """
-    if state.get("market_analysis"):
-        return "market_analysis"
-
-    return "process_data"
-
-
-#  Route after market analysis
-def route_after_analysis(state: Dict[str, Any]) -> str:
-    """
-    Generate PDF when the final report is available.
-    """
-    if state.get("final_report"):
-        return "generate_pdf"
-
-    return "market_analysis"
-
-# Route after PDF generation
-def route_after_pdf(state: Dict[str, Any]) -> str:
-    """
-    Finish the workflow when the PDF is generated.
-    """
-    if state.get("pdf_path"):
-        return "end"
-
-    return "generate_pdf"
