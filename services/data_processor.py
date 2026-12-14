@@ -178,12 +178,14 @@ def analyze_salary(jobs: List[Dict[str, Any]],salary_currency: Optional[str] = N
         minimum = job.get("salary_min")
         maximum = job.get("salary_max")
 
+        # Skip jobs with no salary data at all
+        if minimum is None and maximum is None:
+            continue
+
         if minimum is not None and maximum is not None:
             midpoint = (minimum + maximum) / 2
-
         elif minimum is not None:
             midpoint = minimum
-
         else:
             midpoint = maximum
 
