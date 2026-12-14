@@ -12,6 +12,7 @@ class TalentMarketState(TypedDict):
     location: str
     experience: Optional[str]
     work_mode: Optional[str]
+    employment_type: Optional[str]
     currency: str
     date_range: str 
     target_postings: int
@@ -39,7 +40,6 @@ class TalentMarketState(TypedDict):
 
     # Market Analysis
     market_analysis: Optional[Dict[str, Any]]
-    analysis_batches: List[Dict[str, Any]]
 
     # Final Report
     final_report: Optional[Dict[str, Any]]
