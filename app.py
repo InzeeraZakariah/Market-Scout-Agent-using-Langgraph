@@ -303,5 +303,7 @@ with gr.Blocks(title="Talent Market Scout Agent") as demo:
         outputs=[chatbot, status, pdf_output, response_input]
     )
 
+app = gr.mount_gradio_app(app, demo, path="/")
+
 if __name__ == "__main__":
     demo.launch()
