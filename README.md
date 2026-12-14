@@ -21,17 +21,17 @@ The agent takes a recruiter's hiring requirements (role, location, experience, w
 - Top employer identification
 - LLM-generated market narrative, insights, recommendations, and hiring outlook
 - Professional PDF report generated with ReportLab
-- Gradio chat UI + FastAPI REST backend
+- Gradio chat UI
 
 ---
 
 ## Project Structure
 
 ```
-Market scout agent/
-├── app.py                          # Gradio UI
-├── main.py                         # FastAPI app + workflow entry points
+Market Scout Agent/
+├── app.py                          # Gradio UI + workflow entry points
 ├── requirements.txt
+├── .env.example                    # Required environment variable template
 │
 ├── agents/
 │   ├── input_requirement_checker.py   # LLM semantic validation of hiring request
@@ -53,8 +53,17 @@ Market scout agent/
 │   ├── data_processor.py           # Cleaning, deduplication, salary + skill analysis
 │   └── report_generator.py         # ReportLab PDF generation
 │
-└── memory/
-    └── checkpointer.py             # LangGraph MemorySaver checkpointer
+├── memory/
+│   └── checkpointer.py             # LangGraph MemorySaver checkpointer
+│
+└── samples/
+    ├── clear_request/              # Sample run with a fully specified request
+    │   ├── input.json              # Input used
+    │   └── brief.md                # Annotated walkthrough of that run
+    └── ambiguous_request/          # Sample run where the LLM asked clarifying questions
+        ├── input.json              # Original ambiguous input
+        ├── clarification.md        # Questions asked + answers given
+        └── brief.md                # Annotated walkthrough of that run
 ```
 
 ---
@@ -203,56 +212,11 @@ ADZUNA_API_KEY=your_adzuna_api_key
 
 ## Running
 
-### Gradio UI (recommended)
-
 ```bash
 python app.py
 ```
 
 Open `http://127.0.0.1:7860` in your browser.
-
-### FastAPI Backend
-
-```bash
-uvicorn main:app --reload
-```
-
-API available at `http://127.0.0.1:8000`. Interactive docs at `/docs`.
-
----
-
-## API Endpoints
-
-| Method | Endpoint | Description |
-|---|---|---|
-| `GET` | `/` | Health check |
-| `POST` | `/api/research/start` | Start a new market research workflow |
-| `POST` | `/api/research/resume` | Resume a paused workflow with recruiter input |
-| `GET` | `/api/research/report/{thread_id}` | Download the generated PDF report |
-
-### Start Request Body
-
-```json
-{
-  "role": "AI Engineer",
-  "location": "Bangalore",
-  "experience": "2-4 years",
-  "work_mode": "Hybrid",
-  "employment_type": "Full-time",
-  "currency": "INR",
-  "date_range": "Last 30 days",
-  "target_postings": 100
-}
-```
-
-### Resume Request Body
-
-```json
-{
-  "thread_id": "uuid-from-start-response",
-  "recruiter_response": {"approved": true, "search_plan": {...}}
-}
-```
 
 ---
 
@@ -282,6 +246,19 @@ API available at `http://127.0.0.1:8000`. Interactive docs at `/docs`.
 
 ---
 
+## Sample Runs
+
+The [`samples/`](samples/) folder contains two annotated example runs:
+
+| Folder | Description |
+|---|---|
+| [`samples/clear_request/`](samples/clear_request/) | A fully specified request that proceeds straight through without clarification |
+| [`samples/ambiguous_request/`](samples/ambiguous_request/) | A vague role input that triggers the LLM clarification interrupt, with questions asked and answered before the workflow resumes |
+
+Each sample includes an `input.json` (the exact request submitted) and a `brief.md` (step-by-step walkthrough of that run). The ambiguous sample also includes `clarification.md` with the questions and answers exchanged.
+
+---
+
 ## Dependencies
 
 | Package | Purpose |
@@ -289,7 +266,6 @@ API available at `http://127.0.0.1:8000`. Interactive docs at `/docs`.
 | `langgraph` | Workflow graph, state management, interrupts, checkpointing |
 | `langchain-google-genai` | Gemini LLM integration |
 | `langchain-core` | Prompt templates, structured output |
-| `fastapi` + `uvicorn` | REST API backend |
 | `gradio` | Chat UI |
 | `pydantic` | Input and output schema validation |
 | `reportlab` | PDF generation |
